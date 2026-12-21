@@ -49,6 +49,27 @@ public sealed class ObjectHandlersTests
     }
 
     [Fact]
+    public async Task GetObject_versionId_selector_is_forwarded_to_azure()
+    {
+        var handler = new ScriptedHandler();
+        handler.Enqueue(GetResponse("hello"u8.ToArray(), contentType: "application/octet-stream"));
+        using var http = new AzureHttpClient(handler, ownsHandler: false);
+        var context = TestHttpContext.CreateContext(
+            method: HttpMethods.Get,
+            path: "/bucket/object.txt",
+            queryString: "?versionId=2024-01-01T00:00:00.0000000Z");
+
+        await ObjectHandlers.HandleAsync(
+            context,
+            new S3RouteResult(S3Operation.GetObject, "bucket", "object.txt", VirtualHosted: false),
+            NewBlobClient(http),
+            CancellationToken.None);
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal("?versionid=2024-01-01T00%3A00%3A00.0000000Z", request.RequestUri!.Query);
+    }
+
+    [Fact]
     public async Task PutObject_without_checksum_omits_bucket_and_checksum_headers()
     {
         var handler = new ScriptedHandler();
