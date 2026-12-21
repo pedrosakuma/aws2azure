@@ -99,12 +99,22 @@ public class S3ObjectOpsTests
         await PutBucket(bucket);
         await PutObject(bucket, "v.txt", "hello"u8.ToArray());
 
-        // Azurite has no account-level versioning, so the version selector
-        // resolves to the current blob (not a 501/Unsupported). The selector
-        // must reach object dispatch — regression guard for the router.
+        // Azurite versions differ here: older releases ignored the selector
+        // and returned the current blob, while newer releases reject a
+        // non-existent version. Either response proves the selector reached
+        // object dispatch rather than the router's Unsupported path.
         using var resp = await SendAsync(HttpMethod.Get, $"/{bucket}/v.txt?versionId=2024-01-01T00:00:00.0000000Z", Array.Empty<byte>());
+        var responseBody = await resp.Content.ReadAsStringAsync();
         Assert.NotEqual(HttpStatusCode.NotImplemented, resp.StatusCode);
-        Assert.Equal("hello", await resp.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("<Code>NotImplemented</Code>", responseBody, StringComparison.Ordinal);
+        if (resp.IsSuccessStatusCode)
+        {
+            Assert.Equal("hello", responseBody);
+        }
+        else
+        {
+            Assert.Contains("<Error>", responseBody, StringComparison.Ordinal);
+        }
     }
 
     [SkippableFact]
