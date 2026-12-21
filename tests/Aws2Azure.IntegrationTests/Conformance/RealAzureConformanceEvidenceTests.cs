@@ -122,7 +122,7 @@ public sealed class RealAzureConformanceEvidenceTests(RealAzureProxyFixture fixt
 
             await ExecuteServiceCasesAsync(
                 "sns",
-                EnumerateCases(SnsErrorMatrix.Cases, SnsHappyPathMatrix.Cases),
+                SnsRealAzureEvidenceCaseSelector.SelectCases(),
                 CreateContext("sns")).ConfigureAwait(false);
         }
         finally

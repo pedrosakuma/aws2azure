@@ -13,7 +13,7 @@ Workload/profile maturity lives in [workload-compatibility](workload-compatibili
 | [kinesis](kinesis.md) | 0 | 7 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 16 |
 | [s3](s3.md) | 27 | 23 | 7 | 17 | 0 | 46 | 1 | 2 | 0 | 129 |
 | [secretsmanager](secretsmanager.md) | 6 | 4 | 0 | 2 | 1 | 4 | 1 | 1 | 0 | 20 |
-| [sns](sns.md) | 3 | 11 | 0 | 0 | 1 | 9 | 1 | 1 | 0 | 21 |
+| [sns](sns.md) | 3 | 11 | 0 | 0 | 1 | 9 | 1 | 1 | 0 | 22 |
 | [sqs](sqs.md) | 10 | 8 | 2 | 0 | 3 | 7 | 0 | 1 | 0 | 30 |
 
 ## dynamodb
@@ -351,6 +351,7 @@ _No remaining feasible backlog is documented for this service._
 - Operation [SetTopicAttributes](operations/sns/settopicattributes.md) — 🔵 by design
 - Operation [Subscribe](operations/sns/subscribe.md) — ⚫ non-goal
 - Operation [Unsubscribe](operations/sns/unsubscribe.md) — 🔵 by design
+- Sub-feature [SetTopicAttributes](operations/sns/settopicattributes.md#sub-feature-fifo-throughput-scope-metadata-updates) / FIFO throughput-scope metadata updates — 🔵 by design
 - Sub-feature [Subscribe](operations/sns/subscribe.md#sub-feature-subscriber-delivery-forwarder) / Subscriber delivery forwarder — ⚫ non-goal
 
 ## sqs
