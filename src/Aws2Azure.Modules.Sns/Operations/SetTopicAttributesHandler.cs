@@ -29,13 +29,34 @@ internal static class SetTopicAttributesHandler
             return;
         }
 
+        string? requestedFifoThroughputScope = null;
         switch (attributeName)
         {
             case "DisplayName":
             case "Policy":
             case "DeliveryPolicy":
             case "ContentBasedDeduplication":
+                break;
             case "FifoThroughputScope":
+                if (!topicName.EndsWith(".fifo", StringComparison.Ordinal))
+                {
+                    await SnsTopicSupport.WriteInvalidParameterAsync(
+                            context,
+                            "Attribute 'FifoThroughputScope' is supported only for FIFO topics whose names end with '.fifo'.")
+                        .ConfigureAwait(false);
+                    return;
+                }
+
+                if (!SnsTopicAttributeSupport.TryParseFifoThroughputScope(attributeValue, out _))
+                {
+                    await SnsTopicSupport.WriteInvalidParameterAsync(
+                            context,
+                            "Attribute 'FifoThroughputScope' must be either 'Topic' or 'MessageGroup'.")
+                        .ConfigureAwait(false);
+                    return;
+                }
+
+                requestedFifoThroughputScope = attributeValue;
                 break;
             case "EffectiveDeliveryPolicy":
             case "KmsMasterKeyId":
@@ -82,6 +103,36 @@ internal static class SetTopicAttributesHandler
             return;
         }
 
+        if (requestedFifoThroughputScope is not null)
+        {
+            var metadata = SnsTopicAttributeSupport.ParseMetadata(topic.UserMetadata);
+            var currentFifoThroughputScope = metadata.FifoThroughputScope;
+            if (currentFifoThroughputScope is null
+                && SnsFifoPublishSupport.TryGetCachedServiceBusTopicState(
+                    credentials,
+                    serviceBusTopicName,
+                    out var observedState))
+            {
+                currentFifoThroughputScope = observedState.FifoThroughputScope;
+            }
+
+            currentFifoThroughputScope ??= SnsTopicAttributeSupport.TopicFifoThroughputScope;
+            if (string.Equals(
+                    currentFifoThroughputScope,
+                    requestedFifoThroughputScope,
+                    StringComparison.Ordinal))
+            {
+                await SnsResponseWriter.WriteMetadataOnlyResponseAsync(context, "SetTopicAttributes").ConfigureAwait(false);
+                return;
+            }
+
+            await SnsTopicSupport.WriteInvalidParameterAsync(
+                    context,
+                    "Attribute 'FifoThroughputScope' cannot be changed after topic creation on the Azure Service Bus backend; set it when calling CreateTopic.")
+                .ConfigureAwait(false);
+            return;
+        }
+
         if (!string.Equals(attributeName, "ContentBasedDeduplication", StringComparison.Ordinal))
         {
             var metadata = SnsTopicAttributeSupport.ParseMetadata(topic.UserMetadata);
@@ -121,27 +172,6 @@ internal static class SetTopicAttributesHandler
                     }
 
                     break;
-                case "FifoThroughputScope":
-                    if (!topicName.EndsWith(".fifo", StringComparison.Ordinal))
-                    {
-                        await SnsTopicSupport.WriteInvalidParameterAsync(
-                                context,
-                                "Attribute 'FifoThroughputScope' is supported only for FIFO topics whose names end with '.fifo'.")
-                            .ConfigureAwait(false);
-                        return;
-                    }
-
-                    if (!SnsTopicAttributeSupport.TryParseFifoThroughputScope(attributeValue, out var fifoThroughputScope))
-                    {
-                        await SnsTopicSupport.WriteInvalidParameterAsync(
-                                context,
-                                "Attribute 'FifoThroughputScope' must be either 'Topic' or 'MessageGroup'.")
-                            .ConfigureAwait(false);
-                        return;
-                    }
-
-                    metadata.FifoThroughputScope = fifoThroughputScope;
-                    break;
             }
 
             if (!SnsTopicAttributeSupport.TryBuildUserMetadata(metadata, out var serializedMetadata))
@@ -171,16 +201,6 @@ internal static class SetTopicAttributesHandler
             {
                 await SnsTopicSupport.WriteManagementErrorAsync(context, ex).ConfigureAwait(false);
                 return;
-            }
-
-            if (string.Equals(attributeName, "FifoThroughputScope", StringComparison.Ordinal))
-            {
-                SnsFifoPublishSupport.RecordServiceBusTopicState(
-                    credentials,
-                    serviceBusTopicName,
-                    updatedTopic.RequiresDuplicateDetection,
-                    metadata.ContentBasedDeduplication,
-                    metadata.FifoThroughputScope);
             }
 
             await SnsResponseWriter.WriteMetadataOnlyResponseAsync(context, "SetTopicAttributes").ConfigureAwait(false);

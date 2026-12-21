@@ -123,53 +123,73 @@ public sealed class SetTopicAttributesHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_updates_fifo_throughput_scope_metadata()
+    public async Task HandleAsync_rejects_fifo_throughput_scope_changes_without_updating_service_bus()
     {
         const string topicName = "scope-update.fifo";
-        string? updateBody = null;
-        var credentials = SnsManagementClientTestSupport.NewCredentials();
-        SnsFifoPublishSupport.RecordServiceBusTopicState(
-            credentials,
-            topicName,
-            requiresDuplicateDetection: true,
-            contentBasedDeduplication: false,
-            SnsTopicAttributeSupport.TopicFifoThroughputScope);
-        var managementClient = SnsManagementClientTestSupport.NewManagementClient(async (request, _) =>
+        var requests = 0;
+        var managementClient = SnsManagementClientTestSupport.NewManagementClient((request, _) =>
         {
-            if (request.Method == HttpMethod.Get)
+            requests++;
+            Assert.Equal(HttpMethod.Get, request.Method);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                return new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent(
-                        SnsManagementClientTestSupport.BuildTopicEntry(
-                            topicName,
-                            requiresDuplicateDetection: true),
-                        Encoding.UTF8,
-                        "application/atom+xml"),
-                };
-            }
-
-            updateBody = await request.Content!.ReadAsStringAsync().ConfigureAwait(false);
-            return new HttpResponseMessage(HttpStatusCode.OK);
+                Content = new StringContent(
+                    SnsManagementClientTestSupport.BuildTopicEntry(
+                        topicName,
+                        requiresDuplicateDetection: true,
+                        userMetadata: "{\"fifoThroughputScope\":\"Topic\"}"),
+                    Encoding.UTF8,
+                    "application/atom+xml"),
+            });
         });
 
         var context = SnsManagementClientTestSupport.NewContext();
         await SetTopicAttributesHandler.HandleAsync(
             context,
             NewParseResult("FifoThroughputScope", "MessageGroup", topicName),
-            credentials,
+            SnsManagementClientTestSupport.NewCredentials(),
             managementClient,
             CancellationToken.None);
 
+        Assert.Equal(1, requests);
+        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+        var body = SnsManagementClientTestSupport.ReadBody(context);
+        Assert.Contains("<Code>InvalidParameter</Code>", body);
+        Assert.Contains("cannot be changed after topic creation", body);
+    }
+
+    [Fact]
+    public async Task HandleAsync_accepts_reapplying_existing_fifo_throughput_scope_without_update()
+    {
+        const string topicName = "scope-update.fifo";
+        var requests = 0;
+        var managementClient = SnsManagementClientTestSupport.NewManagementClient((request, _) =>
+        {
+            requests++;
+            Assert.Equal(HttpMethod.Get, request.Method);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    SnsManagementClientTestSupport.BuildTopicEntry(
+                        topicName,
+                        requiresDuplicateDetection: true,
+                        userMetadata: "{\"fifoThroughputScope\":\"MessageGroup\"}"),
+                    Encoding.UTF8,
+                    "application/atom+xml"),
+            });
+        });
+
+        var context = SnsManagementClientTestSupport.NewContext();
+        await SetTopicAttributesHandler.HandleAsync(
+            context,
+            NewParseResult("FifoThroughputScope", "MessageGroup", topicName),
+            SnsManagementClientTestSupport.NewCredentials(),
+            managementClient,
+            CancellationToken.None);
+
+        Assert.Equal(1, requests);
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
-        var metadata = JsonSerializer.Deserialize(
-            SnsManagementClientTestSupport.ReadElementValue(updateBody!, "UserMetadata"),
-            SnsTopicJsonContext.Default.SnsTopicMetadata);
-        Assert.Equal("MessageGroup", metadata!.FifoThroughputScope);
-        Assert.False(metadata.ContentBasedDeduplication);
-        Assert.True(SnsFifoPublishSupport.TryGetCachedServiceBusTopicState(credentials, topicName, out var cachedState));
-        Assert.False(cachedState.ContentBasedDeduplication);
-        Assert.Equal(SnsTopicAttributeSupport.MessageGroupFifoThroughputScope, cachedState.FifoThroughputScope);
+        Assert.Contains("<SetTopicAttributesResponse", SnsManagementClientTestSupport.ReadBody(context));
     }
 
     [Fact]
@@ -208,26 +228,12 @@ public sealed class SetTopicAttributesHandlerTests
         string attributeValue,
         string expectedError)
     {
-        var managementClient = SnsManagementClientTestSupport.NewManagementClient((request, _) =>
-        {
-            Assert.Equal(HttpMethod.Get, request.Method);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(
-                    SnsManagementClientTestSupport.BuildTopicEntry(
-                        topicName,
-                        requiresDuplicateDetection: topicName.EndsWith(".fifo", StringComparison.Ordinal)),
-                    Encoding.UTF8,
-                    "application/atom+xml"),
-            });
-        });
-
         var context = SnsManagementClientTestSupport.NewContext();
         await SetTopicAttributesHandler.HandleAsync(
             context,
             NewParseResult("FifoThroughputScope", attributeValue, topicName),
             SnsManagementClientTestSupport.NewCredentials(),
-            managementClient,
+            SnsManagementClientTestSupport.NewManagementClient((_, _) => throw new InvalidOperationException("HTTP should not be called.")),
             CancellationToken.None);
 
         Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);

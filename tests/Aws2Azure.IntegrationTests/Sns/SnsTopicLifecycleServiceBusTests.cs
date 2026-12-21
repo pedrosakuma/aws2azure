@@ -76,7 +76,7 @@ public sealed class SnsTopicLifecycleServiceBusTests
     }
 
     [SkippableFact]
-    public async Task Fifo_throughput_scope_create_get_and_set_roundtrips_on_service_bus_emulator()
+    public async Task Fifo_throughput_scope_is_fixed_at_creation_on_service_bus_emulator()
     {
         Skip.IfNot(_fixture.DockerAvailable, "Docker not available.");
 
@@ -100,11 +100,12 @@ public sealed class SnsTopicLifecycleServiceBusTests
                 new("AttributeName", "FifoThroughputScope"),
                 new("AttributeValue", "Topic"),
             ]).ConfigureAwait(false);
-            SnsServiceBusTestSupport.AssertStatus(set, HttpStatusCode.OK, "SetTopicAttributes[FifoThroughputScope]");
+            SnsServiceBusTestSupport.AssertStatus(set, HttpStatusCode.BadRequest, "SetTopicAttributes[FifoThroughputScope]");
+            Assert.Contains("<Code>InvalidParameter</Code>", set.Body);
 
             var getAfterSet = await SnsQueryApiClient.GetTopicAttributesAsync(client, topicArn).ConfigureAwait(false);
-            SnsServiceBusTestSupport.AssertStatus(getAfterSet, HttpStatusCode.OK, "GetTopicAttributes[Topic]");
-            Assert.Equal("Topic", SnsQueryApiClient.ReadAttributes(getAfterSet)["FifoThroughputScope"]);
+            SnsServiceBusTestSupport.AssertStatus(getAfterSet, HttpStatusCode.OK, "GetTopicAttributes[MessageGroup after rejected update]");
+            Assert.Equal("MessageGroup", SnsQueryApiClient.ReadAttributes(getAfterSet)["FifoThroughputScope"]);
         }
         finally
         {

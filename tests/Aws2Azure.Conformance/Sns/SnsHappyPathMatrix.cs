@@ -491,3 +491,20 @@ public static class SnsHappyPathMatrix
     private static Uri ResolveBaseAddress(ConformanceCaseContext context)
         => context.BaseAddress ?? DefaultBaseAddress;
 }
+
+public static class SnsRealAzureEvidenceCaseSelector
+{
+    private const string FifoThroughputScopeSkipReason =
+        "Service Bus rejects post-create FIFO throughput-scope topic updates; aws2azure returns InvalidParameter instead of exposing the backend HTTP 400 as HTTP 502.";
+
+    public static IReadOnlyList<ConformanceCaseSelection> SelectCases()
+        => SnsErrorMatrix.Cases
+            .Concat<IConformanceCase>(SnsHappyPathMatrix.Cases)
+            .Select(static testCase => string.Equals(
+                    testCase.Name,
+                    "fifo-throughput-scope-roundtrip",
+                    StringComparison.Ordinal)
+                ? new ConformanceCaseSelection(testCase, FifoThroughputScopeSkipReason)
+                : new ConformanceCaseSelection(testCase))
+            .ToArray();
+}
