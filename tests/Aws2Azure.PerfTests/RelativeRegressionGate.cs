@@ -8,12 +8,9 @@ namespace Aws2Azure.PerfTests;
 /// path) and fails only when the proxy's throughput drops below — or its p99
 /// climbs above — a configured multiple of the baseline.
 ///
-/// <para>Why relative: the emulators (Service Bus / Event Hubs AMQP especially)
-/// exhibit multi-second cold-connect tail-latency stalls that move p99 by 20×
-/// over a short window. That jitter hits the proxy AND its SDK baseline equally,
-/// so the ratio cancels it — the gate fires only on genuine proxy overhead, not
-/// emulator noise. This is the meaningful signal the absolute floors/ceilings in
-/// <c>baseline-reference.json</c> could never provide on emulator-bound paths.</para>
+/// <para>Relative comparisons provide context for emulator-bound measurements,
+/// but cannot guarantee that sequential measurements experience the same
+/// emulator or host conditions.</para>
 ///
 /// <para>The evaluation is a pure function over already-captured results so it is
 /// unit-testable without an emulator; the xUnit wrapper
