@@ -3,7 +3,7 @@
   "repository": "pedrosakuma/aws2azure",
   "source_base_url": "https://raw.githubusercontent.com/pedrosakuma/aws2azure/main/",
   "publication_base_url": "https://pedrosakuma.github.io/aws2azure/",
-  "manifest_revision": "sha256:664fb198c0a44b7cc7dea38c568bccd5ea5b74a145366e1f4231359affa4dd26",
+  "manifest_revision": "sha256:0076dc710c1abad01278bcbb38b0f75bdad0334a98f003905cd1c5b24eb91134",
   "revision_semantics": {
     "document_revision_type": "normalized_text_sha256",
     "document_revision_normalization": "UTF-8 text, optional BOM removed, CRLF and CR normalized to LF",
@@ -39,7 +39,7 @@
     "canonical_inputs_revision": "sha256:e25ce651acb7c0191a35e4c6c1b9bc303d59d35bcea770ca7f612ea0b5b6c8e6",
     "evaluator_schema_version": 3,
     "evaluator_implementation_revision_type": "gapdocs_evaluator_implementation_sha256",
-    "evaluator_implementation_revision": "sha256:a47742ace01ec894295cd5bb4587901e9405a78da1077f4a891c8f8b504cae6b"
+    "evaluator_implementation_revision": "sha256:82251393f58ad4d596ada64ca64645d6aaff3205e4f28c54fba52fba29c134e2"
   },
   "authority_precedence": [
     {
@@ -7793,7 +7793,7 @@
       "scope": "current-workload-adoption",
       "authority": "canonical",
       "provenance": "source",
-      "revision": "sha256:707082a662a0170765c9a6f30b299ae9b1b95e3c53529aeb026c5557bc9dd057",
+      "revision": "sha256:32f7ea732d88099ffeac6ab6bef2d6b9196cb625a3d43a27d7f5b02c5c3d694d",
       "freshness": {
         "mode": "point-in-time",
         "evaluated_as_of_utc": "2026-09-28T02:13:05Z"
@@ -7807,7 +7807,7 @@
       "scope": "current-workload-adoption",
       "authority": "current",
       "provenance": "generated",
-      "revision": "sha256:a2cf75842696e5bec54eb6fac418e287dd313214225fbfba03176af74d77d050",
+      "revision": "sha256:a0ecdb2db421979525eadeb6cc2f64039055613d0cf064866e2089bd3af1bfb5",
       "freshness": {
         "mode": "point-in-time",
         "evaluated_as_of_utc": "2026-09-28T02:13:05Z"
@@ -7821,7 +7821,7 @@
       "scope": "current-workload-adoption",
       "authority": "current",
       "provenance": "generated",
-      "revision": "sha256:6b4b877c7628752164328c15586e298c68bfe16e0a74a866752c726376761aea",
+      "revision": "sha256:a477970f2fc7ec98f6303987d68b7fc0a59f76085d5c016e36efde7331994ca4",
       "freshness": {
         "mode": "point-in-time",
         "evaluated_as_of_utc": "2026-09-28T02:13:05Z"
