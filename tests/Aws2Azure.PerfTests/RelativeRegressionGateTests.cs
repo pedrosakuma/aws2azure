@@ -373,8 +373,8 @@ public sealed class RelativeRegressionGateTests
         Assert.True(report.Violations.Count == 0,
             "Relative perf regression — the proxy exceeded its SDK-baseline ratio on the same emulator:\n  - "
             + string.Join("\n  - ", report.Violations)
-            + "\n\nThis gate cancels emulator jitter (it hits both sides), so a failure here is a genuine "
-            + "proxy-overhead regression, not flakiness. Bump the ratio in docs/perf/baseline-reference.json "
+            + "\n\nInvestigate proxy overhead and measurement conditions; sequential runs may experience "
+            + "different emulator or host conditions. Change ratios in docs/perf/baseline-reference.json "
             + "only if the change is a deliberate, understood trade-off.");
     }
 }

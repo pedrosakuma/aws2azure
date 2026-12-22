@@ -1,4 +1,5 @@
 using System.Reflection;
+using Aws2Azure.PerfTests.S3;
 using Xunit;
 
 namespace Aws2Azure.PerfTests;
@@ -12,6 +13,18 @@ public sealed class PerfIsolationTests
 
         Assert.NotNull(behavior);
         Assert.True(behavior.DisableTestParallelization);
+    }
+
+    [Fact]
+    public void S3_comparison_owns_a_fixture_per_test_instance()
+    {
+        var type = typeof(S3PutObjectComparisonPerfTests);
+        Assert.True(typeof(IAsyncLifetime).IsAssignableFrom(type));
+        Assert.Null(type.GetCustomAttribute<CollectionAttribute>());
+        var fixture = Assert.Single(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic),
+            field => field.FieldType == typeof(S3PerfFixture));
+        Assert.NotSame(fixture.GetValue(new S3PutObjectComparisonPerfTests()),
+            fixture.GetValue(new S3PutObjectComparisonPerfTests()));
     }
 
     [Theory]
